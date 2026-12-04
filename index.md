@@ -176,27 +176,26 @@ While our exploratory analysis here focuses on core audio characteristics (energ
 We believe that **`followers`**, **`artist_popularity`**, and **`artist_genres_parsed`** (all originating from our left join with `artists.csv`) have an underlying **NMAR** (Not Missing at Random) component. Public artist tables are compiled from high-visibility charts and catalog snapshots, so underground or independent artists with very low follower counts—or unstandardized ensemble names—are systematically omitted. Because whether an artist appears in `artists.csv` depends on the artist's own unobserved audience size (`followers` itself), the missingness is partly **NMAR**. Obtaining each track's unique **Spotify Artist ID (`artist_id`)** and **record label / distribution tier** would explain why those profiles failed to match, converting the missingness into **MAR**.
 
 ### Missingness Dependency 
-To classify the missingness mechanisms using the observed columns in our dataset, we ran **1,000-shuffle permutation tests** at a significance level of $\alpha = 0.05$. We used **Total Variation Distance (TVD)** when testing against categorical columns (`track_genre`) and the **Absolute Difference in Group Means** ($|\bar{x}_{\text{missing}} - \bar{x}_{\text{present}}|$) when testing against quantitative columns (`duration_min`, `valence`, `instrumentalness`):
+We examined the missingness of **`followers`** in our merged DataFrame by running **1,000-shuffle permutation tests** against **`track_genre`** (categorical) and **`valence`** (quantitative) to determine whether its missingness depends on other observed columns.
 
-| Missing Column(s) | Tested Against | Column Type | Test Statistic | Observed Stat | p-value | Conclusion |
-| :--- | :--- | :--- | :--- | :---: | :---: | :--- |
-| **`followers`** *(artist join)* | `track_genre` | Categorical | TVD | `0.2944` | `0.0000` | **Dependent (MAR)** |
-| **`followers`** *(artist join)* | `duration_min` | Quantitative | $\lvert\Delta \bar{x}\rvert$ | `0.4595` | `0.0020` | **Dependent (MAR)** |
-| **`followers`** *(artist join)* | `valence` | Quantitative | $\lvert\Delta \bar{x}\rvert$ | `0.0173` | `0.3230` | **Independent** |
-| **`tempo`** *(beat sentinel)* | `track_genre` | Categorical | TVD | `0.0954` | `0.0000` | **Dependent (MAR)** |
-| **`tempo`** *(beat sentinel)* | `instrumentalness` | Quantitative | $\lvert\Delta \bar{x}\rvert$ | `0.0316` | `0.0000` | **Dependent (MAR)** |
-
-#### Key Findings and Visual Evidence
-
-1. **Artist-Join Columns (`followers`, `artist_popularity`, `artist_genres_parsed`) — MAR:**
-   * **Depends on `track_genre` ($p = 0.0000$) and `duration_min` ($p = 0.0020$):** Because $p < 0.05$ for both variables, we reject the null hypothesis of independence. As shown in the grouped bar chart below, `alternative` tracks account for over **31%** of all missing artist profiles despite making up less than **3%** of matched tracks, whereas `rock` has virtually zero unmatched profiles. Unmatched artist profiles also differ significantly in average song length (`0.46` minutes).
-   * **Does not depend on `valence` ($p = 0.3230$):** Because $p > 0.05$, we fail to reject the null hypothesis—musical positivity (`valence`) has nearly the same average whether artist followers are missing or present (`|Diff| = 0.0173`), landing comfortably inside the simulated null distribution below. Because missingness depends on observed features (`track_genre` and `duration_min`), these columns are classified as **MAR** relative to our dataset.
+#### 1. Artist Followers (`followers`) and Music Genre (`track_genre`)
+* **Null Hypothesis:** The missingness of `followers` does not depend on `track_genre` (the genre distribution of tracks with missing `followers` is the same as the genre distribution of tracks with present `followers`).
+* **Alternative Hypothesis:** The missingness of `followers` does depend on `track_genre`.
+* **Test Statistic:** The Total Variation Distance (TVD) between the `track_genre` distribution of the group with missing `followers` and the group with present `followers`.
+* **Significance Level:** `0.05`
+* **Result:** Observed $\text{TVD} = 0.2944$, **$p = 0.0000$**. Because $p < 0.05$, we reject the null hypothesis and conclude that the missingness of `followers` **does depend** on `track_genre`—for example, `alternative` tracks account for over 31% of unmatched artist profiles compared to under 3% of matched tracks—demonstrating **MAR** behavior with respect to genre.
 
 <iframe src="assets/missingness_artist_genre.html" width="100%" height="500" frameborder="0"></iframe>
 
+---
+
+#### 2. Artist Followers (`followers`) and Musical Positivity (`valence`)
+* **Null Hypothesis:** The missingness of `followers` does not depend on `valence` (the mean `valence` of tracks with missing `followers` is the same as that of tracks with present `followers`).
+* **Alternative Hypothesis:** The missingness of `followers` does depend on `valence`.
+* **Test Statistic:** The absolute difference in mean `valence` between the group with missing `followers` and the group with present `followers`.
+* **Significance Level:** `0.05`
+* **Result:** Observed $|\Delta \bar{x}| = 0.0173$, **$p = 0.3230$**. Because $p > 0.05$, we fail to reject the null hypothesis and conclude that the missingness of `followers` **does not depend** on `valence`.
+
 <iframe src="assets/missingness_perm_valence.html" width="100%" height="500" frameborder="0"></iframe>
 
-2. **Rhythm Sentinel Columns (`tempo`, `time_signature`) — MAR:**
-   * **Depends on `track_genre` ($p = 0.0000$) and `instrumentalness` ($p = 0.0000$):** Missing `tempo` values (`20.99%` of tracks) do not occur completely at random (MCAR); instead, they depend significantly on genre and instrumentalness, occurring when Spotify's beat-tracking algorithm encounters ambient or non-percussive recordings lacking a steady pulse. Consequently, `tempo` and `time_signature` are also classified as **MAR**.
-
-Because neither missing artist profiles nor missing tempo values are MCAR, dropping all rows with `NaN` values would discard over 22% of our dataset and disproportionately remove `alternative` and instrumental recordings. Instead, we retain all **11,071 tracks** and impute missing values inside our scikit-learn modeling pipelines.
+Because `followers` missingness depends on `track_genre` rather than occurring completely at random (MCAR), dropping rows with `NaN` would disproportionately remove `alternative` tracks. Instead, we retain all **11,071 tracks** and impute missing values inside our modeling pipelines.
