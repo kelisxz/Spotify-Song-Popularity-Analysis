@@ -192,7 +192,6 @@ We examined the missingness of **`followers`** in our merged DataFrame by runnin
 
 <iframe src="assets/missingness_artist_genre.html" width="100%" height="500" frameborder="0"></iframe>
 
----
 
 #### 2. Artist Followers (`followers`) and Musical Positivity (`valence`)
 * **Null Hypothesis:** The missingness of `followers` does not depend on `valence` (the mean `valence` of tracks with missing `followers` is the same as that of tracks with present `followers`).
@@ -244,10 +243,6 @@ Building on our previous findings where we saw that musical energy, audio charac
 * **Evaluation Metric:** To evaluate our model, we will use **F1-score** instead of accuracy. In our dataset, the classes are heavily imbalanced—most tracks fall below a popularity score of `70` (`'is_popular' == 0`), while mainstream hits (`'is_popular' == 1`) make up a much smaller portion of the data. If we used accuracy, a model's performance could be misleading because simply predicting `0` ("not popular") for every track would still yield high accuracy without identifying any actual hits. F1-score gives us a much more reliable measure of how well the model catches true hits without making excessive false-positive predictions.
 * **Features Known at the Time of Prediction:** The information we have prior to making a prediction consists only of features available when a track is first released: its audio features (`'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'`), release metadata (`'track_genre'`, `'explicit'`, `'release_year'`), and pre-release artist reach (`'followers'`). We exclude `'popularity'` (since it directly defines `'is_popular'`) and `'artist_popularity'` (since it updates after release alongside current streaming performance, which would cause data leakage), as well as raw IDs and text names.
 
----
-
-### What We Know at the "Time of Prediction" (Preventing Data Leakage)
-
 To make sure our model reflects a realistic prediction scenario—evaluating a newly uploaded track **right at the moment of release**—we only train on features known at release time and exclude all post-release or target-derived columns:
 
 | Feature Group | Columns Used | Why Known at Time of Release |
@@ -271,7 +266,6 @@ We trained our baseline model using **13 features** available at the time of rel
 * **11 Quantitative Features:** `'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'`, `'release_year'`, and `'followers'`. We kept these numerical values as-is without scaling, and used median imputation (`SimpleImputer(strategy="median")`) inside our pipeline to fill in the missing `'followers'` and `'tempo'` values using only the training data.
 * **2 Nominal Features:** `'track_genre'` (8 genres) and `'explicit'` (`True` or `False`). Since these categories have no natural ranking, we converted them into separate binary (`0`/`1`) indicator columns using `OneHotEncoder(handle_unknown="ignore")`.
 
----
 
 ### Baseline Model Performance and Evaluation
 
@@ -286,3 +280,42 @@ Our baseline model is **not good enough for practical hit prediction**, for two 
 2. **Class Imbalance and Unengineered Features:** Although the baseline model achieved **`0.8605` (86.05%) test accuracy**, that number is misleading because 91.02% of test tracks are non-hits (`0`). On the minority class (`'is_popular' == 1`), both precision (`0.22`) and recall (`0.22`) are low, meaning the model misses 78% of real hits and generates many false alarms. Skewed features like `'followers'` and unpruned single-tree splits limit its ability to separate mainstream hits from regular releases.
 
 In the next section, we will improve generalization and test F1-score by adding domain-driven engineered features, applying appropriate transformations, and tuning model hyperparameters using cross-validation.
+
+## Final Model
+
+To improve upon our baseline model's poor generalization (`0.2217` test F1-score), we built a **Random Forest Classifier** (`RandomForestClassifier`) inside a single end-to-end `sklearn` `Pipeline`, trained and evaluated on the exact same 80/20 stratified train-test split used in Step 6.
+
+
+We engineered **three new domain-driven features** inside our pipeline:
+
+1. **`'log_followers'` (`log(1 + followers)`):** Artist follower counts span several orders of magnitude—from small independent artists with a few hundred followers to global superstars with tens of millions—creating extreme right-skew. From the perspective of music distribution, gaining your first `100,000` followers represents a massive leap in algorithmic playlist visibility compared to going from `10,000,000` to `10,100,000`. A log transformation captures this diminishing marginal return of audience reach.
+2. **`'song_age'` (`2023 - release_year`):** Spotify's `'popularity'` score heavily reflects recent streaming momentum and current editorial playlist rotation, whereas older catalog releases accumulate streams at a very different pace than new releases. Explicitly encoding track age helps the model separate modern viral/playlist releases from legacy catalog songs.
+3. **`'party_intensity'` (`danceability * energy`):** Our hypothesis test in Step 4 showed that high `'energy'` is strongly tied to track popularity even within the same genre, while `'danceability'` captures rhythmic suitability for mainstream listening. Multiplying them creates an interaction feature that isolates upbeat, high-tempo playlist tracks—the sonic profile most common among mainstream Top-40 and workout/party hits.
+
+
+Our final model uses a **Random Forest Classifier** because averaging predictions across hundreds of decorrelated decision trees directly addresses the severe overfitting of our single baseline tree while capturing non-linear interactions between audio features, genre, and artist reach.
+
+Using **5-fold cross-validation (`GridSearchCV` scoring on F1-score)** across 36 candidate combinations (180 total fits) on the training set, we searched across four key hyperparameters:
+* **`max_depth`** (`[12, 18, None]`) and **`min_samples_leaf`** (`[2, 5, 10]`) to prevent trees from memorizing noisy individual songs;
+* **`class_weight`** (`["balanced", "balanced_subsample"]`) to counter the `91% / 9%` class imbalance so the model actively identifies minority-class hits;
+* **`n_estimators`** (`[200, 300]`) to stabilize variance across the ensemble.
+
+The best cross-validated configuration achieved a **5-fold CV F1-score of `0.4104`** with the following optimal hyperparameters:
+* **`class_weight`:** `'balanced'`
+* **`max_depth`:** `12`
+* **`min_samples_leaf`:** `5`
+* **`n_estimators`:** `200`
+
+
+### Final Model vs. Baseline Model Performance
+
+| Model | Features Used | Training F1-Score | Unseen Test F1-Score | Unseen Test Accuracy |
+| :--- | :--- | :---: | :---: | :---: |
+| **Baseline (`DecisionTreeClassifier`)** | 13 raw features (`OHE` + median imputation) | `0.9886` | `0.2217` | `0.8605` |
+| **Final (`RandomForestClassifier`)** | 13 features + 3 engineered features + `StandardScaler` | `0.7059` | `0.3326` | `0.8713` |
+
+<iframe src="assets/final_confusion_matrix.html" width="100%" height="480" frameborder="0"></iframe>
+
+**How Our Final Model Improves Over the Baseline:**
+* **Substantial Jump in Test F1-Score (`+50.0%` Relative Gain):** On the exact same unseen test set of 2,215 tracks, our Final Model improved test F1-score from **`0.2217`** to **`0.3326`** (and raised test accuracy from **`0.8605`** to **`0.8713`**). Both hit precision (`0.22` $\rightarrow$ `0.31`) and hit recall (`0.22` $\rightarrow$ `0.36`, catching **71 out of 199** unseen hits vs. only 44 in the baseline) improved substantially.
+* **Dramatically Reduced Overfitting:** While the unpruned baseline tree memorized the training set (`0.9886` train F1 vs. `0.2217` test F1, a `0.7669` gap), capping tree depth at `12`, requiring at least `5` samples per leaf, and ensembling `200` trees lowered training F1 to **`0.7059`** while boosting unseen test performance—confirming that the model learned generalizable musical and artist-reach patterns rather than noise.
