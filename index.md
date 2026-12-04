@@ -41,12 +41,17 @@ To investigate our research question and build our prediction models, we focus o
 ### Data Cleaning
 To get our datasets ready for analysis, we cleaned and combined Spotify's track and artist tables through the following steps:
 
-1. **Standardize genre labels and group all "Pop" styles together.**
-   - In the raw data, pop music is split into many regional and hybrid tags (such as `pop`, `k-pop`, `j-pop`, `mandopop`, `indie-pop`, and `pop-film`) with inconsistent capitalization and spacing. We cleaned the text formatting and grouped every tag containing the word `"pop"` into a single `"pop"` category so all pop songs could be evaluated together rather than scattered across dozens of small sub-labels.
-2. **Remove duplicate songs and focus on 8 distinct music genres.**
-   - Because Spotify often features the same song across multiple playlists, identical tracks appear multiple times in the dataset. We kept only one entry per song (retaining its highest popularity score) so popular tracks wouldn't be counted twice and skew our results. We then narrowed the dataset down to 8 contrasting genres—`pop`, `hip-hop`, `r-n-b`, `edm`, `rock`, `alternative`, `jazz`, and `classical`—to compare very different styles of music while keeping in mind mainstream popularity.
-3. **Inspect the starting columns and data types.**
-   - Before making changes, we checked how each column was stored (such as text, whole numbers, decimals, or true/false values) across both raw files to see which columns needed reformatting before we could analyze or combine them.
+1. **Drop columns irrelevant to our analysis.**
+   - `Unnamed: 0`, `duration_ms`, `key`, `mode`, `time_signature`, and the duplicate `name` column from the artist join to keep the dataset focused on musical qualities that can help answer our central question.
+   - `Unnamed: 0` & `name`: Raw CSV row indices and redundant join keys that carry no analytical value.
+   - `key`, `mode`, & `time_signature`: Music theory descriptors that capture technical notation and frequently contain noisy audio-analyzer estimates on non-standard or ambient tracks.
+   - `duration_ms`: Raw millisecond track length, excluded so our models focus on the musical style and audio profile of a song rather than runtime.
+2. **Standardize genre labels and group all "Pop" styles together.**
+   - In the raw data, pop music is split into many regional and hybrid tags (`pop`, `k-pop`, `j-pop`, `mandopop`, `indie-pop`, and `pop-film`) with inconsistent capitalization and spacing. We cleaned the text formatting and grouped every tag containing the word `"pop"` into a single `"pop"` category so all pop songs could be evaluated together rather than scattered across dozens of small sub-labels.
+3. **Remove duplicate songs and focus on 8 distinct music genres.**
+   - Because Spotify often features the same song across multiple genres, identical tracks appear multiple times in the dataset. We kept only one entry per song (retaining its highest popularity score) so popular tracks wouldn't be counted twice and skew our results. We then narrowed the dataset down to 8 contrasting genres—`pop`, `hip-hop`, `r-n-b`, `edm`, `rock`, `alternative`, `jazz`, and `classical`—to compare very different styles of music while keeping in mind mainstream popularity.
+4. **Inspect the starting columns and data types.**
+   - Before making changes, we checked how each column was stored across both raw files to see which columns needed reformatting before we could analyze or combine them.
 
    **`music_tracks.csv` Starting Columns:**
 
@@ -57,20 +62,16 @@ To get our datasets ready for analysis, we cleaned and combined Spotify's track 
    | `'album_name'` | Text (`object`) | Name of the album |
    | `'track_name'` | Text (`object`) | Title of the song |
    | `'popularity'` | Whole Number (`int64`) | Spotify popularity score (0–100) |
-   | `'duration_ms'` | Whole Number (`int64`) | Song length in milliseconds |
    | `'explicit'` | True/False (`bool`) | Whether the song contains explicit lyrics |
    | `'danceability'` | Decimal (`float64`) | How suitable the track is for dancing (0.0–1.0) |
    | `'energy'` | Decimal (`float64`) | Intensity and activity level of the track (0.0–1.0) |
-   | `'key'` | Whole Number (`int64`) | Musical key (0–11, or -1 if undetected) |
    | `'loudness'` | Decimal (`float64`) | Overall volume in decibels (dB) |
-   | `'mode'` | Whole Number (`int64`) | Major (1) or minor (0) scale |
    | `'speechiness'` | Decimal (`float64`) | Presence of spoken words (0.0–1.0) |
    | `'acousticness'` | Decimal (`float64`) | Likelihood the track is acoustic (0.0–1.0) |
    | `'instrumentalness'` | Decimal (`float64`) | Likelihood the track has no vocals (0.0–1.0) |
    | `'liveness'` | Decimal (`float64`) | Likelihood the track was recorded live (0.0–1.0) |
    | `'valence'` | Decimal (`float64`) | Musical positiveness/cheerfulness (0.0–1.0) |
    | `'tempo'` | Decimal (`float64`) | Speed of the track in beats per minute (BPM) |
-   | `'time_signature'` | Whole Number (`int64`) | Estimated beats per measure |
    | `'track_genre'` | Text (`object`) | Assigned music genre |
    | `'release_date'` | Text (`object`) | Date the song was released |
 
@@ -84,8 +85,7 @@ To get our datasets ready for analysis, we cleaned and combined Spotify's track 
    | `'genres'` | Text (`object`) | List of genres associated with the artist |
    | `'popularity'` | Whole Number (`int64`) | Artist's overall popularity score (0–100) |
 
-4. **Replace placeholder error codes with missing values (`NaN`).**
-   - When Spotify's audio software cannot detect a song's musical key, it records `-1`. Similarly, when a track has no steady beat (such as ambient music or spoken intros), it records `0` for tempo and time signature. Because `-1` and `0` BPM are error placeholders rather than real musical measurements, we replaced them with missing values (`NaN`) so they wouldn't distort our averages.
+
 5. **Clean up release dates and pull out each song's main artist.**
    - Older songs in the catalog often list only a release year (like `"1998"`) instead of a full calendar date, so we extracted the 4-digit `release_year` as a number for easy comparison. In addition, when a song had multiple featured artists separated by semicolons (like `"David Guetta; Bebe Rexha"`), we extracted the lead artist into a `primary_artist` column so we could match each song to its main artist profile.
 6. **Convert artist genre tags from plain text into real lists.**
@@ -108,13 +108,10 @@ After cleaning and combining both files, here are all the columns in our final d
 | `'album_name'` | `object` | `'tempo'` | `float64` |
 | `'track_name'` | `object` | `'time_signature'` | `float64` |
 | `'popularity'` | `int64` | `'track_genre'` | `object` |
-| `'duration_ms'` | `int64` | `'release_date'` | `object` |
 | `'explicit'` | `bool` | `'release_year'` | `float64` |
 | `'danceability'` | `float64` | `'primary_artist'` | `object` |
 | `'energy'` | `float64` | `'followers'` | `float64` |
-| `'key'` | `float64` | `'artist_popularity'` | `float64` |
 | `'loudness'` | `float64` | `'artist_genres_parsed'` | `object` |
-| `'mode'` | `int64` | `'is_popular'` | `int64` |
 | `'speechiness'` | `float64` | `'energy_group'` | `object` |
 | `'acousticness'` | `float64` | `'duration_min'` | `float64` |
 | `'instrumentalness'` | `float64` | | |
