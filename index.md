@@ -101,20 +101,29 @@ To get our datasets ready for analysis, we cleaned and combined Spotify's track 
 
 After cleaning and combining both files, here are all the columns in our final dataset:
 
-| Column | Data Type | Column | Data Type |
-| :--- | :--- | :--- | :--- |
-| `'track_id'` | `object` | `'liveness'` | `float64` |
-| `'artists'` | `object` | `'valence'` | `float64` |
-| `'album_name'` | `object` | `'tempo'` | `float64` |
-| `'track_name'` | `object` | `'time_signature'` | `float64` |
-| `'popularity'` | `int64` | `'track_genre'` | `object` |
-| `'explicit'` | `bool` | `'release_year'` | `float64` |
-| `'danceability'` | `float64` | `'primary_artist'` | `object` |
-| `'energy'` | `float64` | `'followers'` | `float64` |
-| `'loudness'` | `float64` | `'artist_genres_parsed'` | `object` |
-| `'speechiness'` | `float64` | `'energy_group'` | `object` |
-| `'acousticness'` | `float64` | `'duration_min'` | `float64` |
-| `'instrumentalness'` | `float64` | | |
+| Column | Data Type |
+| :--- | :--- |
+| `'track_id'` | `object` |
+| `'artists'` | `object` |
+| `'album_name'` | `object` |
+| `'track_name'` | `object` |
+| `'popularity'` | `int64` |
+| `'explicit'` | `bool` |
+| `'danceability'` | `float64` |
+| `'energy'` | `float64` |
+| `'loudness'` | `float64` |
+| `'speechiness'` | `float64` |
+| `'acousticness'` | `float64` |
+| `'instrumentalness'` | `float64` |
+| `'liveness'` | `float64` |
+| `'valence'` | `float64` |
+| `'tempo'` | `float64` |
+| `'track_genre'` | `object` |
+| `'release_year'` | `float64` |
+| `'primary_artist'` | `object` |
+| `'followers'` | `float64` |
+| `'artist_genres_parsed'` | `object` |
+| `'energy_group'` | `object` |
 
 Our final cleaned table contains 11,071 rows unique songs and 29 columns. Below are the first 5 songs from our cleaned dataset, showing the key columns most relevant to our analysis (scroll right to view all columns):
 
