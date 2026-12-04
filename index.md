@@ -263,18 +263,16 @@ To make sure our model reflects a realistic prediction scenario like evaluating 
 #### Columns Excluded 
 * **`'popularity'`:** Excluded because `'is_popular'` is computed directly from `'popularity' >= 70`.
 * **`'artist_popularity'`:** Excluded because Spotify updates an artist's overall popularity score dynamically based on how well their current tracks are streaming (reflects post-release performance and would leak target information into our features).
-* **Identifiers and Redundant Columns (`'track_id'`, `'track_name'`, `'album_name'`, `'artists'`, `'primary_artist'`, `'artist_genres_parsed'`, `'energy_group'`):** Raw IDs and song/artist names do not generalize to new releases, `'track_genre'` already captures the standardized genre, and `'energy_group'` is just a simplified binary version of continuous `'energy'`.
+* **`'track_id'`, `'track_name'`, `'album_name'`, `'artists'`, `'primary_artist'`, `'artist_genres_parsed'`, `'energy_group'`:** Raw IDs and song/artist names do not generalize to new releases, `'track_genre'` already captures the standardized genre, and `'energy_group'` is just a simplified binary version of continuous `'energy'`.
 
 ## Baseline Model
 
-For our baseline model, we built a **Decision Tree Classifier** (`DecisionTreeClassifier`) wrapped inside a single `sklearn` `Pipeline` to predict whether a track will become a mainstream hit (`'is_popular'`). Before training, we split our 11,071 tracks into an **80% training set** (8,856 tracks) and a **20% test set** (2,215 tracks) using a stratified split so both sets preserve the exact same proportion of hits (`8.98%`) and non-hits (`91.02%`), allowing us to evaluate how well the model generalizes to unseen data.
-
+For our baseline model, we built a **Decision Tree Classifier** to predict whether a track will become a mainstream hit (`'is_popular'`). Before training, we split our 11,071 tracks into an **80% training set** (8,856 tracks) and a **20% test set** (2,215 tracks) using a stratified split so both sets preserve the exact same proportion of hits (`8.98%`) and non-hits (`91.02%`), allowing us to evaluate how well the model generalizes to unseen data.
 
 We trained our baseline model using **13 features** available at the time of release:
 
-* **11 Quantitative Features:** `'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'`, `'release_year'`, and `'followers'`. We kept these numerical values as-is without scaling, and used median imputation (`SimpleImputer(strategy="median")`) inside our pipeline to fill in the missing `'followers'` and `'tempo'` values using only the training data.
-* **2 Nominal Features:** `'track_genre'` (8 genres) and `'explicit'` (`True` or `False`). Since these categories have no natural ranking, we converted them into separate binary (`0`/`1`) indicator columns using `OneHotEncoder(handle_unknown="ignore")`.
-
+* **11 Quantitative Features:** `'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'`, `'release_year'`, and `'followers'`. We kept these numerical values without scaling, and used median imputation inside our pipeline to fill in the missing `'followers'` and `'tempo'` values using only the training data.
+* **2 Nominal Features:** `'track_genre'` (8 genres) and `'explicit'` (`True` or `False`). Since these categories have no natural ranking, we converted them into separate binary (`0`/`1`) indicator columns.
 
 ### Baseline Model Performance and Evaluation
 
@@ -283,51 +281,25 @@ We trained our baseline model using **13 features** available at the time of rel
 | **F1-Score** | `0.9886` | `0.2217` |
 | **Accuracy** | — | `0.8605` |
 
-
-Our baseline model is **not good enough for practical hit prediction**, for two main reasons:
-1. **Severe Overfitting:** Because we used an unpruned `DecisionTreeClassifier` with no depth or leaf-size restrictions, the tree essentially memorized the training set—achieving a near-perfect training F1-score of **`0.9886`**—while generalizing poorly to unseen songs, where its test F1-score dropped sharply to **`0.2217`**.
-2. **Class Imbalance and Unengineered Features:** Although the baseline model achieved **`0.8605` (86.05%) test accuracy**, that number is misleading because 91.02% of test tracks are non-hits (`0`). On the minority class (`'is_popular' == 1`), both precision (`0.22`) and recall (`0.22`) are low, meaning the model misses 78% of real hits and generates many false alarms. Skewed features like `'followers'` and unpruned single-tree splits limit its ability to separate mainstream hits from regular releases.
+Our baseline model is **not good enough for prediction**, for two main reasons:
+1. **Severe Overfitting:** Because we used an unpruned `DecisionTreeClassifier` with no depth or leaf-size restrictions, the tree essentially memorized the training set and achieved a near-perfect training F1-score of **`0.9886`** while generalizing poorly to unseen songs, where its test F1-score dropped sharply to **`0.2217`**.
+2. **Class Imbalance and Unengineered Features:** Although the baseline model achieved **`0.8605` (86.05%) test accuracy**, that number is misleading because 91.02% of test tracks are non-hits (`0`). On the minority class (`'is_popular' == 1`), both precision (`0.22`) and recall (`0.22`) are low, meaning the model misses 78% of real hits. Skewed features like `'followers'` limit its ability to separate mainstream hits from regular releases for popular artists.
 
 In the next section, we will improve generalization and test F1-score by adding domain-driven engineered features, applying appropriate transformations, and tuning model hyperparameters using cross-validation.
 
 ## Final Model
 
-To improve upon our baseline model's poor generalization (`0.2217` test F1-score), we built a **Random Forest Classifier** (`RandomForestClassifier`) inside a single end-to-end `sklearn` `Pipeline`, trained and evaluated on the exact same 80/20 stratified train-test split used in Step 6.
+In our final model, we upgraded from a single decision tree to a **Random Forest Classifier** and added **two engineered features** (`song_age` and `party_intensity`) alongside a nonlinear transformation on `'followers'`.
 
+* **`song_age` (`2023 - release_year`):** Spotify's popularity score is heavily weighted toward recent streaming activity, whereas older catalog tracks accumulate streams differently than brand-new releases. Computing song age via a `FunctionTransformer` helps the model distinguish modern releases from older catalog tracks.
+* **`party_intensity` (`danceability * energy`):** Our hypothesis test showed that higher energy is strongly associated with higher popularity, while danceability captures rhythmic appeal. Multiplying these two features together highlights upbeat, high-energy songs suited for mainstream hits.
+* **`QuantileTransformer` on `'followers'`:** Artist follower counts span several orders of magnitude, from a few hundred to tens of millions. After imputing missing values with the median, transforming `'followers'` onto a normal distribution prevents extreme superstar outlier and captures relative audience reach more smoothly.
 
-We engineered **three new domain-driven features** inside our pipeline:
+To tune our Random Forest Classifier without overfitting, we used **GridSearchCV** (with 5-fold cross-validation optimizing for F1-score) across `max_depth` (`10`, `12`, `15`), `min_samples_leaf` (`5`, `10`), and `n_estimators` (`100`, `200`), keeping `class_weight = 'balanced'` to account for the 91% non-hit / 9% hit class imbalance. The best hyperparameters were **`max_depth = 15`**, **`min_samples_leaf = 10`**, and **`n_estimators = 200`**.
 
-1. **`'log_followers'` (`log(1 + followers)`):** Artist follower counts span several orders of magnitude—from small independent artists with a few hundred followers to global superstars with tens of millions—creating extreme right-skew. From the perspective of music distribution, gaining your first `100,000` followers represents a massive leap in algorithmic playlist visibility compared to going from `10,000,000` to `10,100,000`. A log transformation captures this diminishing marginal return of audience reach.
-2. **`'song_age'` (`2023 - release_year`):** Spotify's `'popularity'` score heavily reflects recent streaming momentum and current editorial playlist rotation, whereas older catalog releases accumulate streams at a very different pace than new releases. Explicitly encoding track age helps the model separate modern viral/playlist releases from legacy catalog songs.
-3. **`'party_intensity'` (`danceability * energy`):** Our hypothesis test in Step 4 showed that high `'energy'` is strongly tied to track popularity even within the same genre, while `'danceability'` captures rhythmic suitability for mainstream listening. Multiplying them creates an interaction feature that isolates upbeat, high-tempo playlist tracks—the sonic profile most common among mainstream Top-40 and workout/party hits.
-
-
-Our final model uses a **Random Forest Classifier** because averaging predictions across hundreds of decorrelated decision trees directly addresses the severe overfitting of our single baseline tree while capturing non-linear interactions between audio features, genre, and artist reach.
-
-Using **5-fold cross-validation (`GridSearchCV` scoring on F1-score)** across 36 candidate combinations (180 total fits) on the training set, we searched across four key hyperparameters:
-* **`max_depth`** (`[12, 18, None]`) and **`min_samples_leaf`** (`[2, 5, 10]`) to prevent trees from memorizing noisy individual songs;
-* **`class_weight`** (`["balanced", "balanced_subsample"]`) to counter the `91% / 9%` class imbalance so the model actively identifies minority-class hits;
-* **`n_estimators`** (`[200, 300]`) to stabilize variance across the ensemble.
-
-The best cross-validated configuration achieved a **5-fold CV F1-score of `0.4104`** with the following optimal hyperparameters:
-* **`class_weight`:** `'balanced'`
-* **`max_depth`:** `12`
-* **`min_samples_leaf`:** `5`
-* **`n_estimators`:** `200`
-
-
-### Final Model vs. Baseline Model Performance
-
-| Model | Features Used | Training F1-Score | Unseen Test F1-Score | Unseen Test Accuracy |
-| :--- | :--- | :---: | :---: | :---: |
-| **Baseline (`DecisionTreeClassifier`)** | 13 raw features (`OHE` + median imputation) | `0.9886` | `0.2217` | `0.8605` |
-| **Final (`RandomForestClassifier`)** | 13 features + 3 engineered features + `StandardScaler` | `0.7059` | `0.3326` | `0.8713` |
+With these improvements, our test set **accuracy** rose from `0.8605` to **`0.8781` (87.81%)**, and our test **F1-score** jumped from `0.2217` to **`0.3541` (35.41%)**. At the same time, our training F1-score dropped from `0.9886` down to `0.7039`, confirming that our final model stopped memorizing the training set and generalizes much more effectively to unseen tracks.
 
 <iframe src="assets/final_confusion_matrix.html" width="100%" height="480" frameborder="0"></iframe>
-
-**How Our Final Model Improves Over the Baseline:**
-* **Substantial Jump in Test F1-Score (`+50.0%` Relative Gain):** On the exact same unseen test set of 2,215 tracks, our Final Model improved test F1-score from **`0.2217`** to **`0.3326`** (and raised test accuracy from **`0.8605`** to **`0.8713`**). Both hit precision (`0.22` $\rightarrow$ `0.31`) and hit recall (`0.22` $\rightarrow$ `0.36`, catching **71 out of 199** unseen hits vs. only 44 in the baseline) improved substantially.
-* **Dramatically Reduced Overfitting:** While the unpruned baseline tree memorized the training set (`0.9886` train F1 vs. `0.2217` test F1, a `0.7669` gap), capping tree depth at `12`, requiring at least `5` samples per leaf, and ensembling `200` trees lowered training F1 to **`0.7059`** while boosting unseen test performance—confirming that the model learned generalizable musical and artist-reach patterns rather than noise.
 
 ## Fairness Analysis
 
