@@ -143,12 +143,25 @@ To investigate how `energy` relates to `popularity` within and across our 8 genr
 
 Across genres, higher-energy mainstream genres (`pop`, `hip-hop`, `edm`, `rock`, `alternative`) achieve noticeably higher median popularity than low-energy acoustic genres (`classical`, `jazz`). However, **within** individual genres, the median popularity of high-energy tracks is similar to—or slightly lower than—that of lower-energy tracks, illustrating Simpson's Paradox and showing that `track_genre` confounds the overall link between `energy` and `popularity`.
 
+We also plotted `energy` against `acousticness` across a random sample of 3,000 tracks (colored by genre) to verify that our 8 chosen genres represent genuinely distinct musical styles.
+
+<iframe src="assets/bivariate_energy_acousticness.html" width="100%" height="520" frameborder="0"></iframe>
+
+The scatter plot reveals a clear inverse relationship between `acousticness` and `energy` along with distinct genre clustering: `classical` and `jazz` concentrate in the high-acousticness, low-energy region (bottom right), `edm` and `rock` cluster in the low-acousticness, high-energy region (top left), and `pop`, `hip-hop`, `r-n-b`, and `alternative` bridge the middle—confirming that our genre selection captures meaningful musical differences.
+
 ### Interesting Aggregates
 Grouping our cleaned dataset by our 8 chosen genres highlights clear differences in sample sizes, audio characteristics, popularity, and artist-join coverage:
 
-| track_genre | Track Count | Mean Energy | Mean Popularity | Hit Rate (`>= 70`) | Mean Danceability | Mean Acousticness | Unmatched Artist % |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| *(paste the 8 rows from `genre_agg` in your notebook)* | | | | | | | |
+| track_genre | Track Count | Mean Energy | Mean Popularity | Hit Rate (>= 70) | Mean Danceability | Mean Acousticness | Unmatched Artist % |
+|---|---|---|---|---|---|---|---|
+| pop | 7104 | 0.63 | 43.61 | 8.64 | 0.58 | 0.33 | 1.3 |
+| hip-hop | 687 | 0.68 | 44.89 | 14.41 | 0.73 | 0.21 | 1.6 |
+| r-n-b | 607 | 0.64 | 39.66 | 3.62 | 0.64 | 0.39 | 1.15 |
+| edm | 391 | 0.75 | 44.52 | 19.44 | 0.63 | 0.12 | 0.77 |
+| rock | 441 | 0.67 | 22.32 | 22.45 | 0.54 | 0.2 | 0.0 |
+| alternative | 322 | 0.67 | 34.29 | 22.05 | 0.6 | 0.18 | 18.01 |
+| jazz | 788 | 0.34 | 10.64 | 1.52 | 0.51 | 0.73 | 0.38 |
+| classical | 731 | 0.19 | 14.31 | 0.27 | 0.39 | 0.92 | 1.09 |
 
 **Significance:** This grouped comparison reveals three key patterns that guide the rest of our analysis:
 1. **Consolidated Pop Scale & Genre Confounding:** Combining all `"pop"` and hybrid pop tags creates a comprehensive mainstream `"pop"` benchmark (`Track Count` much larger than single genres), yet high-energy genres like `edm` and `rock` do not automatically outscore moderate-energy genres like `pop` or `r-n-b`, confirming why we must stratify by `track_genre` in Step 4's hypothesis test.
