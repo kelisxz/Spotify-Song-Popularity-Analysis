@@ -150,20 +150,20 @@ To examine the distribution of our target variable across our 8 chosen genres, w
 
 <iframe src="assets/univariate_popularity.html" width="100%" height="500" frameborder="0"></iframe>
 
-Track `popularity` shows a pronounced spike at `0` (catalog tracks with minimal recent streams) alongside a roughly bell-shaped distribution centered between `30` and `60`. Only a small fraction of songs reach our hit threshold of `popularity >= 70` (marked by the red dashed line)—even after consolidating all `"pop"` and hybrid pop subgenres—confirming a strong class imbalance that motivates using F1-score rather than raw accuracy when evaluating our predictive models.
+`Track popularity` shows a pronounced spike at `0` (catalog tracks with minimal recent streams) alongside a roughly bell-shaped distribution centered between `30` and `60`. Only a small fraction of songs reach our hit threshold of `popularity >= 70` (marked by the red dashed line). 
 
 ### Bivariate Analysis
 To investigate how `energy` relates to `popularity` within and across our 8 genres, we compared popularity distributions for high-energy (`> 0.5`) versus low/medium-energy (`<= 0.5`) tracks in each genre.
 
 <iframe src="assets/bivariate_genre_energy.html" width="100%" height="520" frameborder="0"></iframe>
 
-Across genres, higher-energy mainstream genres (`pop`, `hip-hop`, `edm`, `rock`, `alternative`) achieve noticeably higher median popularity than low-energy acoustic genres (`classical`, `jazz`). However, **within** individual genres, the median popularity of high-energy tracks is similar to—or slightly lower than—that of lower-energy tracks, illustrating Simpson's Paradox and showing that `track_genre` confounds the overall link between `energy` and `popularity`.
+Across genres, higher-energy mainstream genres (`pop`, `hip-hop`, `edm`, `rock`, `alternative`) achieve noticeably higher median popularity than low-energy acoustic genres (`classical`, `jazz`). However, **within** individual genres, the median popularity of high-energy tracks is similar to that of lower-energy tracks, illustrating Simpson's Paradox (a trend that appears within individual subgroups of data, but disappears when subgroups are combined into a single dataset) and showing that `track_genre` confounds the overall link between `energy` and `popularity`.
 
 We also plotted `energy` against `acousticness` across a random sample of 3,000 tracks (colored by genre) to verify that our 8 chosen genres represent genuinely distinct musical styles.
 
 <iframe src="assets/bivariate_energy_acousticness.html" width="100%" height="520" frameborder="0"></iframe>
 
-The scatter plot reveals a clear inverse relationship between `acousticness` and `energy` along with distinct genre clustering: `classical` and `jazz` concentrate in the high-acousticness, low-energy region (bottom right), `edm` and `rock` cluster in the low-acousticness, high-energy region (top left), and `pop`, `hip-hop`, `r-n-b`, and `alternative` bridge the middle—confirming that our genre selection captures meaningful musical differences.
+The scatter plot reveals a clear inverse relationship between `acousticness` and `energy` along with distinct genre clustering: `classical` and `jazz` concentrate in the high-acousticness, low-energy region (bottom right), `edm` and `rock` cluster in the low-acousticness, high-energy region (top left), and `pop`, `hip-hop`, `r-n-b`, and `alternative` bridge the middle, confirming that our genre selection captures meaningful musical differences.
 
 ### Interesting Aggregates
 Grouping our cleaned dataset by our 8 chosen genres highlights clear differences in sample sizes, audio characteristics, popularity, and artist-join coverage:
