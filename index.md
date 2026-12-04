@@ -265,12 +265,11 @@ To make sure our model reflects a realistic prediction scenario—evaluating a n
 
 For our baseline model, we built a **Decision Tree Classifier** (`DecisionTreeClassifier`) wrapped inside a single `sklearn` `Pipeline` to predict whether a track will become a mainstream hit (`'is_popular'`). Before training, we split our 11,071 tracks into an **80% training set** (8,856 tracks) and a **20% test set** (2,215 tracks) using a stratified split so both sets preserve the exact same proportion of hits (`8.98%`) and non-hits (`91.02%`), allowing us to evaluate how well the model generalizes to unseen data.
 
-### Features and Encoding
 
-We trained our baseline model using **13 features** known at the time of release:
-* **11 Quantitative Features:** `'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'`, `'release_year'`, and `'followers'`. We left these numerical values unscaled for the baseline model and applied median imputation (`SimpleImputer(strategy="median")`) inside the pipeline to fill in the missing values in `'followers'` and `'tempo'` without leaking test-set statistics.
-* **0 Ordinal Features:** None of our selected predictors have a natural ranked order.
-* **2 Nominal Features:** `'track_genre'` (8 music genres) and `'explicit'` (`True`/`False`). We encoded both using `OneHotEncoder(handle_unknown="ignore")` so the classifier treats each genre and explicit flag as separate binary indicators rather than imposing an artificial numeric ordering.
+We trained our baseline model using **13 features** available at the time of release:
+
+* **11 Quantitative Features:** `'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'`, `'release_year'`, and `'followers'`. We kept these numerical values as-is without scaling, and used median imputation (`SimpleImputer(strategy="median")`) inside our pipeline to fill in the missing `'followers'` and `'tempo'` values using only the training data.
+* **2 Nominal Features:** `'track_genre'` (8 genres) and `'explicit'` (`True` or `False`). Since these categories have no natural ranking, we converted them into separate binary (`0`/`1`) indicator columns using `OneHotEncoder(handle_unknown="ignore")`.
 
 ---
 
@@ -281,9 +280,9 @@ We trained our baseline model using **13 features** known at the time of release
 | **F1-Score** | `0.9886` | `0.2217` |
 | **Accuracy** | — | `0.8605` |
 
-**Is our current baseline model "good"?**
+
 Our baseline model is **not good enough for practical hit prediction**, for two main reasons:
 1. **Severe Overfitting:** Because we used an unpruned `DecisionTreeClassifier` with no depth or leaf-size restrictions, the tree essentially memorized the training set—achieving a near-perfect training F1-score of **`0.9886`**—while generalizing poorly to unseen songs, where its test F1-score dropped sharply to **`0.2217`**.
 2. **Class Imbalance and Unengineered Features:** Although the baseline model achieved **`0.8605` (86.05%) test accuracy**, that number is misleading because 91.02% of test tracks are non-hits (`0`). On the minority class (`'is_popular' == 1`), both precision (`0.22`) and recall (`0.22`) are low, meaning the model misses 78% of real hits and generates many false alarms. Skewed features like `'followers'` and unpruned single-tree splits limit its ability to separate mainstream hits from regular releases.
 
-In the next step, we will improve generalization and test F1-score by adding domain-driven engineered features, applying appropriate transformations, and tuning model hyperparameters using cross-validation.
+In the next section, we will improve generalization and test F1-score by adding domain-driven engineered features, applying appropriate transformations, and tuning model hyperparameters using cross-validation.
