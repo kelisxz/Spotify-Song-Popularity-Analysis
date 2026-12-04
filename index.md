@@ -235,3 +235,55 @@ To run the tests, we split the dataset into `High Energy (> 0.5)` (7,243 tracks)
 Then we shuffled the energy labels **1,000 times**—first across the whole dataset, and second strictly within each genre—to collect 1,000 simulated mean differences for each approach. In both cases, none of the 1,000 simulated shuffles came close to `+10.3060`, giving us a **p-value of `0.0000`** (`p < 0.05`).
 
 **Conclusion:** Because our p-value of `0.0000` is below our `0.05` significance level, we **reject the null hypothesis**. This provides strong statistical evidence that high-energy songs tend to have higher average popularity than low/medium-energy songs, and that this pattern holds **even when comparing songs within the same genre** (though because this is observational data rather than a controlled experiment, we cannot conclude that energy directly causes higher popularity).
+
+## Framing a Prediction Problem
+
+Building on our previous findings where we saw that musical energy, audio characteristics, and genre are strongly tied to a song's success on Spotify, we frame our prediction task as a **binary classification** problem: predicting whether a track will become a mainstream hit (**`'is_popular'`**) at the time of its release.
+
+* **Response Variable:** `'is_popular'`, a binary column equal to `1` if the track's `'popularity'` score is `>= 70` (mainstream hit) and `0` otherwise (`< 70`). We chose `'is_popular'` as our response variable because a popularity score of `70` or higher separates mainstream hits from regular catalog tracks, allowing us to test whether a song's audio profile and genre can predict mainstream success before the track accumulates streaming momentum.
+* **Evaluation Metric:** To evaluate our model, we will use **F1-score** instead of accuracy. In our dataset, the classes are heavily imbalanced—most tracks fall below a popularity score of `70` (`'is_popular' == 0`), while mainstream hits (`'is_popular' == 1`) make up a much smaller portion of the data. If we used accuracy, a model's performance could be misleading because simply predicting `0` ("not popular") for every track would still yield high accuracy without identifying any actual hits. F1-score gives us a much more reliable measure of how well the model catches true hits without making excessive false-positive predictions.
+* **Features Known at the Time of Prediction:** The information we have prior to making a prediction consists only of features available when a track is first released: its audio features (`'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'`), release metadata (`'track_genre'`, `'explicit'`, `'release_year'`), and pre-release artist reach (`'followers'`). We exclude `'popularity'` (since it directly defines `'is_popular'`) and `'artist_popularity'` (since it updates after release alongside current streaming performance, which would cause data leakage), as well as raw IDs and text names.
+
+---
+
+### What We Know at the "Time of Prediction" (Preventing Data Leakage)
+
+To make sure our model reflects a realistic prediction scenario—evaluating a newly uploaded track **right at the moment of release**—we only train on features known at release time and exclude all post-release or target-derived columns:
+
+| Feature Group | Columns Used | Why Known at Time of Release |
+| :--- | :--- | :--- |
+| **Audio Features** | `'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'` | Extracted directly from the song's audio file by Spotify's audio analyzer upon upload, before any listeners stream it. |
+| **Release Metadata** | `'track_genre'`, `'explicit'`, `'release_year'` | Provided by the artist or label when submitting the track for release. |
+| **Pre-Release Artist Reach** | `'followers'` | Represents the primary artist's existing audience size going into the release *(with missing values imputed inside our pipeline)*. |
+
+#### Columns Excluded to Prevent Leakage and Overfitting
+* **`'popularity'`:** Excluded because `'is_popular'` is computed directly from `'popularity' >= 70`.
+* **`'artist_popularity'`:** Excluded because Spotify updates an artist's overall popularity score dynamically based on how well their current tracks are streaming (reflects post-release performance and would leak target information into our features).
+* **Identifiers and Redundant Columns (`'track_id'`, `'track_name'`, `'album_name'`, `'artists'`, `'primary_artist'`, `'artist_genres_parsed'`, `'energy_group'`):** Raw IDs and song/artist names do not generalize to new releases, `'track_genre'` already captures the standardized genre, and `'energy_group'` is just a simplified binary version of continuous `'energy'`.
+
+## Baseline Model
+
+For our baseline model, we built a **Decision Tree Classifier** (`DecisionTreeClassifier`) wrapped inside a single `sklearn` `Pipeline` to predict whether a track will become a mainstream hit (`'is_popular'`). Before training, we split our 11,071 tracks into an **80% training set** (8,856 tracks) and a **20% test set** (2,215 tracks) using a stratified split so both sets preserve the exact same proportion of hits (`8.98%`) and non-hits (`91.02%`), allowing us to evaluate how well the model generalizes to unseen data.
+
+### Features and Encoding
+
+We trained our baseline model using **13 features** known at the time of release:
+* **11 Quantitative Features:** `'danceability'`, `'energy'`, `'loudness'`, `'speechiness'`, `'acousticness'`, `'instrumentalness'`, `'liveness'`, `'valence'`, `'tempo'`, `'release_year'`, and `'followers'`. We left these numerical values unscaled for the baseline model and applied median imputation (`SimpleImputer(strategy="median")`) inside the pipeline to fill in the missing values in `'followers'` and `'tempo'` without leaking test-set statistics.
+* **0 Ordinal Features:** None of our selected predictors have a natural ranked order.
+* **2 Nominal Features:** `'track_genre'` (8 music genres) and `'explicit'` (`True`/`False`). We encoded both using `OneHotEncoder(handle_unknown="ignore")` so the classifier treats each genre and explicit flag as separate binary indicators rather than imposing an artificial numeric ordering.
+
+---
+
+### Baseline Model Performance and Evaluation
+
+| Metric | Training Set | Unseen Test Set |
+| :--- | :---: | :---: |
+| **F1-Score** | `0.9886` | `0.2217` |
+| **Accuracy** | — | `0.8605` |
+
+**Is our current baseline model "good"?**
+Our baseline model is **not good enough for practical hit prediction**, for two main reasons:
+1. **Severe Overfitting:** Because we used an unpruned `DecisionTreeClassifier` with no depth or leaf-size restrictions, the tree essentially memorized the training set—achieving a near-perfect training F1-score of **`0.9886`**—while generalizing poorly to unseen songs, where its test F1-score dropped sharply to **`0.2217`**.
+2. **Class Imbalance and Unengineered Features:** Although the baseline model achieved **`0.8605` (86.05%) test accuracy**, that number is misleading because 91.02% of test tracks are non-hits (`0`). On the minority class (`'is_popular' == 1`), both precision (`0.22`) and recall (`0.22`) are low, meaning the model misses 78% of real hits and generates many false alarms. Skewed features like `'followers'` and unpruned single-tree splits limit its ability to separate mainstream hits from regular releases.
+
+In the next step, we will improve generalization and test F1-score by adding domain-driven engineered features, applying appropriate transformations, and tuning model hyperparameters using cross-validation.
