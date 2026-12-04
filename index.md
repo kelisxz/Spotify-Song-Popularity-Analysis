@@ -1,4 +1,4 @@
-# Does energy drive song popularity, regardless of genre?
+# Spotify Song Popularity Analysis
 
 **Author:** Kelis Zhao
 
