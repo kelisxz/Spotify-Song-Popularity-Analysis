@@ -319,3 +319,36 @@ The best cross-validated configuration achieved a **5-fold CV F1-score of `0.410
 **How Our Final Model Improves Over the Baseline:**
 * **Substantial Jump in Test F1-Score (`+50.0%` Relative Gain):** On the exact same unseen test set of 2,215 tracks, our Final Model improved test F1-score from **`0.2217`** to **`0.3326`** (and raised test accuracy from **`0.8605`** to **`0.8713`**). Both hit precision (`0.22` $\rightarrow$ `0.31`) and hit recall (`0.22` $\rightarrow$ `0.36`, catching **71 out of 199** unseen hits vs. only 44 in the baseline) improved substantially.
 * **Dramatically Reduced Overfitting:** While the unpruned baseline tree memorized the training set (`0.9886` train F1 vs. `0.2217` test F1, a `0.7669` gap), capping tree depth at `12`, requiring at least `5` samples per leaf, and ensembling `200` trees lowered training F1 to **`0.7059`** while boosting unseen test performance—confirming that the model learned generalizable musical and artist-reach patterns rather than noise.
+
+## Fairness Analysis
+
+To evaluate whether our Final Model performs equitably across different types of releases on the unseen test set (2,215 tracks), we conducted a **fairness analysis** comparing model performance across content rating groups:
+
+* **Group X (`Non-Explicit Tracks`):** Songs where `'explicit' == False` (**2,082** test tracks).
+* **Group Y (`Explicit Tracks`):** Songs where `'explicit' == True` (**133** test tracks).
+* **Evaluation Metric:** **F1-score**, matching our primary classification metric from Steps 5–7. We want to test whether our hit-prediction model performs worse at identifying mainstream hits among non-explicit releases than among explicit releases.
+
+### Hypotheses, Test Statistic, and Significance Level
+
+* **Null Hypothesis:** Our Final Model is fair. Its F1-score for non-explicit tracks (Group X) and explicit tracks (Group Y) are roughly the same, and any observed difference is due to random chance.
+* **Alternative Hypothesis:** Our Final Model is unfair. Its F1-score for non-explicit tracks (Group X) is **lower** than its F1-score for explicit tracks (Group Y).
+* **Test Statistic:** The signed difference in F1-score between Group X and Group Y: `F1(Non-Explicit) - F1(Explicit)`.
+* **Significance Level:** `0.05`
+
+---
+
+### Permutation Test Results and Conclusion
+
+Evaluating our unmodified Final Model from Step 7 on the unseen test set produced the following F1-scores:
+
+| Group | Test Tracks | Actual Hits | Predicted Hits | Observed F1-Score |
+| :--- | :---: | :---: | :---: | :---: |
+| **Group X: Non-Explicit (`explicit == False`)** | `2,082` | `167` | `189` | `0.2921` |
+| **Group Y: Explicit (`explicit == True`)** | `133` | `32` | `39` | `0.5352` |
+| **Difference (`F1_X - F1_Y`)** | — | — | — | **`-0.2431`** |
+
+<iframe src="assets/fairness_permutation_test.html" width="100%" height="480" frameborder="0"></iframe>
+
+We then randomly shuffled the `'explicit'` group labels across the 2,215 test predictions **1,000 times** (keeping our Final Model's predictions fixed) to simulate the null distribution of `F1(Non-Explicit) - F1(Explicit)` under fairness, resulting in a **p-value of `0.0140`**.
+
+**Conclusion:** Because our p-value of **`0.0140`** is below our `0.05` significance level, we **reject the null hypothesis**. There is statistically significant evidence that our Final Model performs worse on non-explicit tracks (`F1 = 0.2921`) than on explicit tracks (`F1 = 0.5352`). In our dataset, explicit tracks have a much higher base rate of mainstream hits (`32 / 133 = 24.1%` vs. `167 / 2,082 = 8.0%` for non-explicit tracks) and cluster heavily in high-momentum pop and hip-hop releases, making hit patterns easier for the model to separate among explicit songs than across the broader, more heterogeneous pool of non-explicit releases.
