@@ -35,3 +35,7 @@ To investigate our research question and build our prediction models, we focus o
 | **`duration_ms`** | Duration of the track in milliseconds. |
 | **`explicit`** | Whether the track contains explicit content (`True` or `False`). |
 | **`release_date`** | Release date of the track — format varies (`YYYY-MM-DD`, `YYYY-MM`, or `YYYY`), cleaned during preprocessing to extract release year/era. |
+
+## Data Cleaning and Exploratory Data Analysis
+
+### Data Cleaning
