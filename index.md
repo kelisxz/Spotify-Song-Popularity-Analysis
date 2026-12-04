@@ -208,7 +208,7 @@ We examined the missingness of **`followers`** in our merged DataFrame by runnin
 * **Alternative Hypothesis:** The missingness of `followers` does depend on `valence`.
 * **Test Statistic:** The absolute difference in mean `valence` between the group with missing `followers` and the group with present `followers`.
 * **Significance Level:** `0.05`
-* **Result:** Observed `|Δx̄| = 0.0173`, **`p = 0.3230`**. Because $p > 0.05$, we fail to reject the null hypothesis and conclude that the missingness of `followers` **does not depend** on `valence`.
+* **Result:** Observed `abs(Δx̄) = 0.0173`, **`p = 0.3230`**. Because `p > 0.05`, we fail to reject the null hypothesis and conclude that the missingness of `followers` **does not depend** on `valence`.
 
 <iframe src="assets/missingness_perm_valence.html" width="100%" height="500" frameborder="0"></iframe>
 
