@@ -55,8 +55,8 @@ To get our datasets ready for analysis, we cleaned and combined Spotify's track 
 
    **`music_tracks.csv` Starting Columns:**
 
-   | Column | Data Type | What It Represents |
-   | :--- | :--- | :--- |
+   | Column | Data Type | 
+   | :--- | :--- | 
    | `'track_id'` | Text (`object`) | 
    | `'artists'` | Text (`object`) | 
    | `'album_name'` | Text (`object`) | 
