@@ -77,14 +77,13 @@ To get our datasets ready for analysis, we cleaned and combined Spotify's track 
 
    **`artists.csv` Starting Columns:**
 
-   | Column | Data Type | What It Represents |
-   | :--- | :--- | :--- |
-   | `'id'` | Text (`object`) | Unique Spotify ID for each artist |
-   | `'name'` | Text (`object`) | Artist's display name |
-   | `'followers'` | Decimal (`float64`) | Total number of Spotify followers |
-   | `'genres'` | Text (`object`) | List of genres associated with the artist |
-   | `'popularity'` | Whole Number (`int64`) | Artist's overall popularity score (0–100) |
-
+   | Column | Data Type | 
+   | :--- | :--- |
+   | `'id'` | Text (`object`) | 
+   | `'name'` | Text (`object`) | 
+   | `'followers'` | Decimal (`float64`) | 
+   | `'genres'` | Text (`object`) |
+   | `'popularity'` | Whole Number (`int64`) | 
 
 5. **Clean up release dates and pull out each song's main artist.**
    - Older songs in the catalog often list only a release year (like `"1998"`) instead of a full calendar date, so we extracted the 4-digit `release_year` as a number for easy comparison. In addition, when a song had multiple featured artists separated by semicolons (like `"David Guetta; Bebe Rexha"`), we extracted the lead artist into a `primary_artist` column so we could match each song to its main artist profile.
