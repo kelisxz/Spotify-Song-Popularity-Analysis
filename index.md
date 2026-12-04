@@ -11,30 +11,43 @@ This dataset captures key musical attributes and commercial performance metrics 
 
 In the music industry, the concept of track **energy**, a measure of intensity, speed, and loudness, is often assumed to play a major role in capturing listener attention and driving streaming success. Beyond its immediate impact on the mood of a song, high energy is frequently associated with upbeat playlists, radio airplay, and mainstream appeal. However, different music genres naturally operate at vastly different baseline energy levels and audience sizes.
 
-The central question we are interested in investigating is: **Do tracks with higher `energy` achieve greater listener `popularity` on Spotify, and does this relationship hold within individual music genres, or does `genre` confound it?** We use exploratory data analysis and stratified permutation testing to test the impact of `energy` on `popularity` both overall and within genres, and we subsequently build binary classification models using pre-release audio features to predict whether a song will become a mainstream hit (`popularity >= 70`). Understanding whether audio intensity truly drives popularity—or whether genre is the real underlying factor—helps artists, producers, and playlist curators make more informed creative and strategic decisions.
+The central question we are interested in investigating is: **Do tracks with higher `energy` achieve greater listener `popularity` on Spotify, and does this relationship hold within individual music genres, or does `genre` confound it?** We use exploratory data analysis and stratified permutation testing to test the impact of `energy` on `popularity` both overall and within genres, and we subsequently build binary classification models using pre-release audio features to predict whether a song will become a mainstream hit (`popularity >= 70`). Understanding whether audio intensity truly drives popularity, or whether genre is the real underlying factor, helps artists, producers, and playlist curators make more informed creative and strategic decisions.
 
 ### Dataset Overview
-The dataset contains **114,000 rows** (tracks) across **114 genres**. 
+The first dataset, `tracks` contains **114,000 rows** across **114 genres**. 
 
-To investigate our research question and build our prediction models, we focus on the following relevant columns:
-
-| Column Name | Description |
+| Column | Description |
 | :--- | :--- |
-| **`track_id`** | Spotify’s unique identifier for the track, used during cleaning to remove duplicate entries of the same song. |
-| **`popularity`** | Spotify popularity score from `0`–`100`, based on total plays and recency (higher = more popular). Used as our outcome variable and binarized (`>= 70`) for classification. |
-| **`energy`** | Perceptual intensity and activity (`0`–`1`): fast, loud, noisy tracks score high; classical scores low. |
-| **`track_genre`** | Genre of the track, as labeled by Spotify (114 genres total), used to test whether genre explains away the link between energy and popularity. |
-| **`danceability`** | How suitable the track is for dancing, based on tempo, rhythm stability, and beat strength (`0`–`1`). |
-| **`valence`** | Musical positiveness (`0`–`1`): high values sound happy and cheerful; low values sound sad or angry. |
-| **`loudness`** | Overall loudness of the track in decibels (`dB`), typically ranging from `−60` to `0` dB. |
-| **`tempo`** | Estimated beats per minute (`BPM`). |
-| **`acousticness`** | Confidence that the track is acoustic rather than electronically produced (`0`–`1`). |
-| **`instrumentalness`** | Probability that the track contains no vocals: values above `0.5` suggest instrumental content (`0`–`1`). |
-| **`speechiness`** | Presence of spoken words (`0`–`1`): values above `0.66` are likely spoken word content; below `0.33` is music. |
-| **`liveness`** | Probability that the track was recorded with a live audience (`0`–`1`). |
-| **`duration_ms`** | Duration of the track in milliseconds. |
-| **`explicit`** | Whether the track contains explicit content (`True` or `False`). |
-| **`release_date`** | Release date of the track — format varies (`YYYY-MM-DD`, `YYYY-MM`, or `YYYY`), cleaned during preprocessing to extract release year/era. |
+| **`track_id`** | Spotify's unique identifier for the track |
+| **`artists`** | Name(s) of the artist(s); multiple artists are separated by semicolons |
+| **`album_name`** | Name of the album |
+| **`track_name`** | Name of the track |
+| **`popularity`** | Spotify popularity score from `0–100`, based on total plays and recency (`Higher = more popular`) |
+| **`duration_ms`** | Duration of the track in milliseconds |
+| **`release_date`** | Release date of the track (format varies: `YYYY-MM-DD`, `YYYY-MM`, or `YYYY`) |
+| **`explicit`** | Whether the track contains explicit content |
+| **`danceability`** | How suitable the track is for dancing, based on tempo, rhythm stability, and beat strength (`0–1`) |
+| **`energy`** | Perceptual intensity and activity: fast, loud, noisy tracks score high; classical scores low (`0–1`) |
+| **`key`** | The musical key of the track (`0 = C`, `1 = C♯`, ..., `11 = B`; `-1` if no key was detected) |
+| **`loudness`** | Overall loudness of the track in decibels (`dB`), typically ranging from `-60` to `0 dB` |
+| **`mode`** | Whether the track is in a major (`1`) or minor (`0`) key |
+| **`speechiness`** | Presence of spoken words: values above `0.66` are likely spoken word content; below `0.33` is music (`0–1`) |
+| **`acousticness`** | Confidence that the track is acoustic rather than electronically produced (`0–1`) |
+| **`instrumentalness`** | Probability that the track contains no vocals: values above `0.5` suggest instrumental content (`0–1`) |
+| **`liveness`** | Probability that the track was recorded with a live audience (`0–1`) |
+| **`valence`** | Musical positiveness: high values sound happy and cheerful; low values sound sad or angry (`0–1`) |
+| **`tempo`** | Estimated beats per minute (`BPM`) |
+| **`time_signature`** | Estimated number of beats per measure (typically `3` or `4`) |
+| **`track_genre`** | Genre of the track, as labeled by Spotify |
+
+The second dataset, `artists`, contains 1,162,095 rows and each row contains the following details of an artist:
+| Column | Description |
+| :--- | :--- |
+| **`id`** | Spotify's unique identifier for the artist |
+| **`name`** | Name of the artist |
+| **`followers`** | Total number of followers on Spotify |
+| **`popularity`** | Artist-level popularity score from `0–100` (distinct from track popularity) |
+| **`genres`** | List of genre tags associated with the artist, stored as a string (e.g., `"['indie rock', 'alternative']"`) |
 
 ## Data Cleaning and Exploratory Data Analysis
 
