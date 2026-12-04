@@ -198,7 +198,7 @@ We examined the missingness of **`followers`** in our merged DataFrame by runnin
 * **Alternative Hypothesis:** The missingness of `followers` does depend on `track_genre`.
 * **Test Statistic:** The Total Variation Distance (TVD) between the `track_genre` distribution of the group with missing `followers` and the group with present `followers`.
 * **Significance Level:** `0.05`
-- **Result:** Observed `TVD = 0.2944`, **`p = 0.0000`**. Because `p < 0.05`, we reject the null hypothesis and conclude that the missingness of `followers` **does depend** on `track_genre`—for example, `alternative` tracks account for over 31% of unmatched artist profiles compared to under 3% of matched tracks—demonstrating **MAR** behavior with respect to genre.
+* **Result:** Observed `TVD = 0.2944`, **`p = 0.0000`**. Because `p < 0.05`, we reject the null hypothesis and conclude that the missingness of `followers` **does depend** on `track_genre`.
 
 <iframe src="assets/missingness_artist_genre.html" width="100%" height="500" frameborder="0"></iframe>
 
@@ -208,16 +208,16 @@ We examined the missingness of **`followers`** in our merged DataFrame by runnin
 * **Alternative Hypothesis:** The missingness of `followers` does depend on `valence`.
 * **Test Statistic:** The absolute difference in mean `valence` between the group with missing `followers` and the group with present `followers`.
 * **Significance Level:** `0.05`
-* **Result:** Observed $|\Delta \bar{x}| = 0.0173$, **$p = 0.3230$**. Because $p > 0.05$, we fail to reject the null hypothesis and conclude that the missingness of `followers` **does not depend** on `valence`.
+* **Result:** Observed `|Δx̄| = 0.0173`, **`p = 0.3230`**. Because $p > 0.05$, we fail to reject the null hypothesis and conclude that the missingness of `followers` **does not depend** on `valence`.
 
 <iframe src="assets/missingness_perm_valence.html" width="100%" height="500" frameborder="0"></iframe>
 
-Because `followers` missingness depends on `track_genre` rather than occurring completely at random (MCAR), dropping rows with `NaN` would disproportionately remove `alternative` tracks. Instead, we retain all **11,071 tracks** and impute missing values inside our modeling pipelines.
+Because `followers` missingness depends on `track_genre` rather than occurring completely at random (MCAR), dropping rows with `NaN` would disproportionately remove tracks of a specific genre. Instead, we retain all **11,071 tracks** and impute missing values inside our modeling pipelines.
 
 ## Hypothesis Testing
 As mentioned previously, we are curious about whether high-energy songs and lower-energy songs achieve the same popularity on Spotify. By high-energy songs, we are talking about tracks with an `'energy'` score greater than `0.5` (`High Energy (> 0.5)`), and the rest of the tracks are in the `Low/Med Energy (<= 0.5)` group.
 
-However, we also noticed that different music genres have very different energy levels and baseline popularity—for example, `pop` and `edm` tracks tend to be much higher energy and more popular than `jazz` and `classical` tracks. Because of this, we ran two **1,000-shuffle permutation tests**:
+However, we also noticed that different music genres have very different energy levels and baseline popularity. For example, `pop` and `edm` tracks tend to be much higher energy and more popular than `jazz` and `classical` tracks. Because of this, we ran two **1,000-shuffle permutation tests**:
 1. **Shuffling across the whole dataset:** Shuffling the energy labels across all 11,071 songs at once (ignoring genre).
 2. **Shuffling within each genre:** Shuffling the energy labels strictly within each `'track_genre'` so we compare high-energy and low/medium-energy songs against other songs in the **same genre**.
 
@@ -228,7 +228,7 @@ To investigate this question, we set up our permutation tests with the following
 * **Test Statistic:** The difference in mean `'popularity'` between High Energy tracks and Low/Med Energy tracks (`Mean(High Energy) - Mean(Low/Med Energy)`).
 * **Significance Level:** `0.05`
 
-We chose to run a permutation test because we do not know the underlying population distribution of Spotify popularity scores—`'popularity'` is bounded between `0` and `100` and is heavily skewed with many `0`s in genres like `jazz` and `classical`—and we want to check whether the two energy groups look like they come from the same distribution. We chose the difference in mean popularity between the two groups instead of the absolute difference because we have a **directional hypothesis**—specifically, that high-energy songs have *higher* popularity than low/medium-energy songs. Using the signed difference lets us see which group actually has the higher average popularity, directly answering our question. By shuffling within each `'track_genre'`, this ensures that the popularity gap isn't just caused by `pop` and `edm` having higher baseline popularity than `jazz` and `classical`.
+We chose to run a permutation test because Spotify popularity scores do not follow a clean bell curve with many 0s in genres like `jazz` and `classical`. We chose the difference in mean popularity instead of the absolute difference because we have a **directional hypothesis**. We specifically want to test whether high-energy songs are more popular, not just different than low/medium-energy songs. Finally, we shuffled the energy labels **within each `'track_genre'`** so that our results reflect true differences between high and low-energy songs inside the same genre, rather than simply capturing the fact that high-energy genres like `pop` and `edm` are generally more popular than `jazz` and `classical`.
 
 ### Results and Conclusion
 
@@ -241,9 +241,9 @@ To run the tests, we split the dataset into `High Energy (> 0.5)` (7,243 tracks)
 
 <iframe src="assets/hypothesis_test_energy.html" width="100%" height="500" frameborder="0"></iframe>
 
-Then we shuffled the energy labels **1,000 times**—first across the whole dataset, and second strictly within each genre—to collect 1,000 simulated mean differences for each approach. In both cases, none of the 1,000 simulated shuffles came close to `+10.3060`, giving us a **p-value of `0.0000`** (`p < 0.05`).
+Then we shuffled the energy labels **1,000 times**, first across the whole dataset, and second strictly within each genre, to collect 1,000 simulated mean differences for each approach. In both cases, none of the 1,000 simulated shuffles came close to `+10.3060`, giving us a **p-value of `0.0000`** (`p < 0.05`).
 
-**Conclusion:** Because our p-value of `0.0000` is below our `0.05` significance level, we **reject the null hypothesis**. This provides strong statistical evidence that high-energy songs tend to have higher average popularity than low/medium-energy songs, and that this pattern holds **even when comparing songs within the same genre** (though because this is observational data rather than a controlled experiment, we cannot conclude that energy directly causes higher popularity).
+**Conclusion:** Because our p-value of `0.0000` is below our `0.05` significance level, we **reject the null hypothesis**. This provides strong statistical evidence that high-energy songs tend to have higher average popularity than low/medium-energy songs, and that this pattern holds **even when comparing songs within the same genre**.
 
 ## Framing a Prediction Problem
 
