@@ -57,23 +57,23 @@ To get our datasets ready for analysis, we cleaned and combined Spotify's track 
 
    | Column | Data Type | What It Represents |
    | :--- | :--- | :--- |
-   | `'track_id'` | Text (`object`) | Unique Spotify ID for each song |
-   | `'artists'` | Text (`object`) | Performing artist(s) on the track |
-   | `'album_name'` | Text (`object`) | Name of the album |
-   | `'track_name'` | Text (`object`) | Title of the song |
-   | `'popularity'` | Whole Number (`int64`) | Spotify popularity score (0–100) |
-   | `'explicit'` | True/False (`bool`) | Whether the song contains explicit lyrics |
-   | `'danceability'` | Decimal (`float64`) | How suitable the track is for dancing (0.0–1.0) |
-   | `'energy'` | Decimal (`float64`) | Intensity and activity level of the track (0.0–1.0) |
-   | `'loudness'` | Decimal (`float64`) | Overall volume in decibels (dB) |
-   | `'speechiness'` | Decimal (`float64`) | Presence of spoken words (0.0–1.0) |
-   | `'acousticness'` | Decimal (`float64`) | Likelihood the track is acoustic (0.0–1.0) |
-   | `'instrumentalness'` | Decimal (`float64`) | Likelihood the track has no vocals (0.0–1.0) |
-   | `'liveness'` | Decimal (`float64`) | Likelihood the track was recorded live (0.0–1.0) |
-   | `'valence'` | Decimal (`float64`) | Musical positiveness/cheerfulness (0.0–1.0) |
-   | `'tempo'` | Decimal (`float64`) | Speed of the track in beats per minute (BPM) |
-   | `'track_genre'` | Text (`object`) | Assigned music genre |
-   | `'release_date'` | Text (`object`) | Date the song was released |
+   | `'track_id'` | Text (`object`) | 
+   | `'artists'` | Text (`object`) | 
+   | `'album_name'` | Text (`object`) | 
+   | `'track_name'` | Text (`object`) | 
+   | `'popularity'` | Whole Number (`int64`) | 
+   | `'explicit'` | True/False (`bool`) | 
+   | `'danceability'` | Decimal (`float64`) |
+   | `'energy'` | Decimal (`float64`) | 
+   | `'loudness'` | Decimal (`float64`) | 
+   | `'speechiness'` | Decimal (`float64`) | 
+   | `'acousticness'` | Decimal (`float64`) | 
+   | `'instrumentalness'` | Decimal (`float64`) | 
+   | `'liveness'` | Decimal (`float64`) | 
+   | `'valence'` | Decimal (`float64`) |
+   | `'tempo'` | Decimal (`float64`) | 
+   | `'track_genre'` | Text (`object`) | 
+   | `'release_date'` | Text (`object`) | 
 
    **`artists.csv` Starting Columns:**
 
