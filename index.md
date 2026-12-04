@@ -166,7 +166,7 @@ We also plotted `energy` against `acousticness` across a random sample of 3,000 
 The scatter plot reveals a clear inverse relationship between `acousticness` and `energy` along with distinct genre clustering: `classical` and `jazz` concentrate in the high-acousticness, low-energy region (bottom right), `edm` and `rock` cluster in the low-acousticness, high-energy region (top left), and `pop`, `hip-hop`, `r-n-b`, and `alternative` bridge the middle, confirming that our genre selection captures meaningful musical differences.
 
 ### Interesting Aggregates
-Grouping our cleaned dataset by our 8 chosen genres highlights clear differences in sample sizes, audio characteristics, popularity, and artist-join coverage:
+We grouped our cleaned dataset by our 8 chosen genres to highlight clear differences in sample sizes, audio characteristics, popularity, and artist-join coverage:
 
 | track_genre | Track Count | Mean Energy | Mean Popularity | Hit Rate (>= 70) | Mean Danceability | Mean Acousticness | Unmatched Artist % |
 |---|---|---|---|---|---|---|---|
@@ -179,17 +179,16 @@ Grouping our cleaned dataset by our 8 chosen genres highlights clear differences
 | jazz | 788 | 0.34 | 10.64 | 1.52 | 0.51 | 0.73 | 0.38 |
 | classical | 731 | 0.19 | 14.31 | 0.27 | 0.39 | 0.92 | 1.09 |
 
-This grouped comparison reveals three key patterns that guide the rest of our analysis:
-1. **Consolidated Pop Scale & Genre Confounding:** Combining all `"pop"` and hybrid pop tags creates a comprehensive mainstream `"pop"` benchmark (`Track Count` much larger than single genres), yet high-energy genres like `edm` and `rock` do not automatically outscore moderate-energy genres like `pop` or `r-n-b`, confirming why we must stratify by `track_genre` in Step 4's hypothesis test.
-2. **Musical Distinctiveness:** Clear contrasts across `mean_energy`, `mean_danceability`, and `mean_acousticness`—including the separation between `rock` and `alternative`, and between `pop`, `hip-hop`, and `r-n-b`—confirm that our 8 chosen genres represent genuinely distinct musical styles.
-3. **Structured Join Missingness:** The `Unmatched Artist %` column varies substantially by genre (with `classical` ensembles failing to match `artists.csv` far more often than mainstream solo artists), directly motivating our permutation tests for **MAR** missingness in Step 3.
+The combination of all `"pop"` and hybrid pop tags creates a comprehensive mainstream `"pop"` benchmark (`Track Count` much larger than single genres), yet high-energy genres like `edm` and `rock` do not automatically outscore moderate-energy genres like `pop` or `r-n-b`, confirming why we must stratify by `track_genre` in our analysis.
+
+The `Unmatched Artist %` column varies substantially by genre (with `classical` ensembles failing to match far more often than mainstream solo artists), directly motivating our permutation tests for our assessment of missingness.
 
 While our exploratory analysis here focuses on core audio characteristics (energy, acousticness, and danceability) across our 8 genres, we examine the remaining audio features with artist reach metrics in later modeling sections.
 
 ## Assessment of Missingness 
 
 ### NMAR Analysis
-We believe that **`followers`**, **`artist_popularity`**, and **`artist_genres_parsed`** (all originating from our left join with `artists.csv`) have an underlying **NMAR** (Not Missing at Random) component. Public artist tables are compiled from high-visibility charts and catalog snapshots, so underground or independent artists with very low follower counts—or unstandardized ensemble names—are systematically omitted. Because whether an artist appears in `artists.csv` depends on the artist's own unobserved audience size (`followers` itself), the missingness is partly **NMAR**. Obtaining each track's unique **Spotify Artist ID (`artist_id`)** and **record label / distribution tier** would explain why those profiles failed to match, converting the missingness into **MAR**.
+We believe that **`followers`**, **`artist_popularity`**, and **`artist_genres_parsed`** have an underlying **NMAR** component. Public artist tables are compiled from high-visibility charts, so underground or independent artists with very low follower counts or unstandardized ensemble names are omitted. Obtaining each track's unique **Spotify Artist ID (`artist_id`)** and **record label / distribution tier** would explain why those profiles failed to match, converting the missingness into **MAR**.
 
 ### Missingness Dependency 
 We examined the missingness of **`followers`** in our merged DataFrame by running **1,000-shuffle permutation tests** against **`track_genre`** (categorical) and **`valence`** (quantitative) to determine whether its missingness depends on other observed columns.
@@ -199,7 +198,7 @@ We examined the missingness of **`followers`** in our merged DataFrame by runnin
 * **Alternative Hypothesis:** The missingness of `followers` does depend on `track_genre`.
 * **Test Statistic:** The Total Variation Distance (TVD) between the `track_genre` distribution of the group with missing `followers` and the group with present `followers`.
 * **Significance Level:** `0.05`
-* **Result:** Observed $\text{TVD} = 0.2944$, **$p = 0.0000$**. Because $p < 0.05$, we reject the null hypothesis and conclude that the missingness of `followers` **does depend** on `track_genre`—for example, `alternative` tracks account for over 31% of unmatched artist profiles compared to under 3% of matched tracks—demonstrating **MAR** behavior with respect to genre.
+- **Result:** Observed `TVD = 0.2944`, **`p = 0.0000`**. Because `p < 0.05`, we reject the null hypothesis and conclude that the missingness of `followers` **does depend** on `track_genre`—for example, `alternative` tracks account for over 31% of unmatched artist profiles compared to under 3% of matched tracks—demonstrating **MAR** behavior with respect to genre.
 
 <iframe src="assets/missingness_artist_genre.html" width="100%" height="500" frameborder="0"></iframe>
 
