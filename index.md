@@ -55,7 +55,6 @@ The second dataset, `artists`, contains 1,162,095 rows and each row contains the
 To get our datasets ready for analysis, we cleaned and combined Spotify's track and artist tables through the following steps:
 
 1. **Drop columns irrelevant to our analysis.**
-   - `Unnamed: 0`, `duration_ms`, `key`, `mode`, `time_signature`, and the duplicate `name` column from the artist join to keep the dataset focused on musical qualities that can help answer our central question.
    - `Unnamed: 0` & `name`: Raw CSV row indices and redundant join keys that carry no analytical value.
    - `key`, `mode`, & `time_signature`: Music theory descriptors that capture technical notation and frequently contain noisy audio-analyzer estimates on non-standard or ambient tracks.
    - `duration_ms`: Raw millisecond track length, excluded so our models focus on the musical style and audio profile of a song rather than runtime.
@@ -107,7 +106,6 @@ To get our datasets ready for analysis, we cleaned and combined Spotify's track 
 8. **Create helpful columns for hit classification, energy groups, and song length.**
    - **`is_popular`:** A simple `1` or `0` flag marking whether a song is a mainstream hit (`popularity` of 70 or higher).
    - **`energy_group`:** Groups songs into `'High Energy (> 0.5)'` or `'Low/Med Energy (<= 0.5)'` so we can easily compare how energy affects popularity within each genre.
-   - **`duration_min`:** Converts song length from milliseconds into minutes so it is much easier to read at a glance.
 
 #### Result
 
@@ -137,7 +135,7 @@ After cleaning and combining both files, here are all the columns in our final d
 | `'artist_genres_parsed'` | `object` |
 | `'energy_group'` | `object` |
 
-Our final cleaned table contains 11,071 rows unique songs and 29 columns. Below are the first 5 songs from our cleaned dataset, showing the key columns most relevant to our analysis (scroll right to view all columns):
+Our final cleaned table contains 11,071 rows unique songs and 29 columns. Below are the first 5 songs from our cleaned dataset, showing the key columns most relevant to our analysis:
 
 | track_name | primary_artist | track_genre | popularity | energy | danceability | acousticness | tempo | followers | is_popular |
 |---|---|---|---|---|---|---|---|---|---|
